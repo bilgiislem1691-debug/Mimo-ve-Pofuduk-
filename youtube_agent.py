@@ -6,6 +6,12 @@ import json
 import os
 import re
 import sys
+
+# GitHub Actions logs must safely handle Turkish characters in video titles and errors.
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+if hasattr(sys.stderr, "reconfigure"):
+    sys.stderr.reconfigure(encoding="utf-8", errors="replace")
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlencode
