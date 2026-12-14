@@ -1,0 +1,63 @@
+name: YouTube Agent
+
+on:
+  workflow_dispatch:
+    inputs:
+      query:
+        description: YouTube search phrase
+        required: true
+        default: "Mimo ve Pofuduk"
+        type: string
+      max_results:
+        description: Number of recent videos (1-25)
+        required: true
+        default: "5"
+        type: string
+  schedule:
+    - cron: "0 6 * * *"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: youtube-agent
+  cancel-in-progress: false
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+          cache-dependency-path: requirements.txt
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Analyze YouTube videos
+        env:
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          YOUTUBE_QUERY: ${{ github.event.inputs.query || 'Mimo ve Pofuduk' }}
+          MAX_RESULTS: ${{ github.event.inputs.max_results || '5' }}
+          OPENAI_MODEL: gpt-4.1-mini
+        run: python youtube_agent.py
+
+      - name: Save reports to repository
+        run: |
+          if [ -n "$(git status --porcelain reports/)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add reports/
+            git commit -m "Add YouTube analysis reports"
+            git push
+          else
+            echo "No report changes to commit."
+          fi
