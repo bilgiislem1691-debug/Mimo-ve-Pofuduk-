@@ -1,0 +1,1 @@
+requests>=2.32,<3\nyoutube-transcript-api>=1.2,<2\n
