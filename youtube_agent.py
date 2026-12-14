@@ -28,7 +28,16 @@ def youtube_search(query: str, limit: int) -> list[dict]:
         "key": key,
     }
     response = requests.get(YOUTUBE_API, params=params, timeout=30)
-    response.raise_for_status()
+    if not response.ok:
+        try:
+            detail = response.json().get("error", {}).get("message", response.text)
+        except ValueError:
+            detail = response.text
+        raise RuntimeError(
+            f"YouTube Data API HTTP {response.status_code}: {detail}. "
+            "Google Cloud Console'da YouTube Data API v3 etkin mi, API key doğru mu "
+            "ve anahtar kısıtlamaları GitHub Actions isteklerine izin veriyor mu kontrol edin."
+        )
     items = []
     for item in response.json().get("items", []):
         video_id = item["id"]["videoId"]
